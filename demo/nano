@@ -1,0 +1,25 @@
+#!/bin/bash
+pkgver=9.3
+mantainer="Elvichoman69"
+pkgname="nano"
+desc="gnu nano text editor"
+source="https://https.git.savannah.gnu.org/git/nano.git"
+
+pkgbuild ()
+{
+  ./autogen.sh
+  ./configure --prefix=/tmp/neon/pkgbuilds/nano/compiled_files
+  make
+  make install
+}
+
+pkginstall ()
+{
+  cd compiled_files
+  cp -r ./bin/* ~/.local/bin 
+}
+pkgremove ()
+{
+  rm ~/.local/bin/nano
+  rm ~/.local/bin/rnano
+}

@@ -1,0 +1,25 @@
+#!/bin/bash
+# build script 
+pkgver=2.72.0
+mantainer="ELvichoman69"
+pkgname="fastfetch"
+desc="A simply useless fetch script"
+source="https://github.com/fastfetch-cli/fastfetch"
+
+#build script
+pkgbuild ()
+{
+  mkdir -p build 
+  cd build 
+  cmake .. &&
+  cmake --build . --target fastfetch
+}
+
+pkginstall ()
+{
+  cp fastfetch $installdir
+}
+pkgremove ()
+{
+  rm $installdir/fastfetch
+}

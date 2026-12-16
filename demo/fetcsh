@@ -1,0 +1,23 @@
+#!/bin/bash
+pkgver=0.3.2
+mantainer="Elvichoman69"
+pkgname="fetcsh"
+desc="A simply useless fetch script"
+source="https://github.com/Elvichoman69/fetcsh"
+
+pkgbuild ()
+{
+  true
+}
+
+pkginstall ()
+{
+  cp fetcsh $installdir
+  mkdir -p $installdir/.fetcsh/
+  cp -r fetcsh_data/* $installdir/.fetcsh/
+}
+pkgremove ()
+{
+  rm $installdir/fetcsh
+  rm -r $installdir/.fetcsh
+}

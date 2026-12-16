@@ -7,19 +7,22 @@ source="https://https.git.savannah.gnu.org/git/nano.git"
 
 pkgbuild ()
 {
+  . ~/.config/neon/make-conf
   ./autogen.sh
-  ./configure --prefix=/tmp/neon/pkgbuilds/nano/compiled_files
+  ./configure --prefix=/tmp/neon/pkgout/nano
   make
   make install
 }
 
 pkginstall ()
 {
-  cd compiled_files
-  cp -r ./bin/* ~/.local/bin 
+  cd /tmp/neon/pkgout/nano
+  ls -R > ~/.var/neon/pkgfiles/$pkgname
+  cp -r ./* ~/.local/
 }
 pkgremove ()
 {
   rm ~/.local/bin/nano
   rm ~/.local/bin/rnano
+  
 }

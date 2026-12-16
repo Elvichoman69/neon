@@ -1,8 +1,17 @@
 #!/bin/sh
 # The neon package manager
 # poor man's aur
-installdir=~/.local/bin
-portdir=~/.var/neon/ports/
+installdir=~/.local
+portdir=~/.var/neon/ports
+downloadir=/tmp/neon/pkgbuilds
+configdir=~/.config/neon
+logdir=~/.var/neon
+
+red="\033[31m"
+blue="\033[34m"
+green="\033[32m"
+grey="\033[90m"
+return="\033[0m"
   # echo $package
   # printf "$portpath\n"
 
@@ -12,6 +21,7 @@ resolve ()
   [ ! -f "$portdir/$package" ] && { echo "[!!] package not found"; exit; }
   portpath="$portdir/$package"
   . $portpath
+  printf "installing:\n"
   printf "$pkgname: $pkgver\n"
   read -p "build these packages? [n/y]" confirm
   if [ "$confirm" = "n" ]
@@ -22,17 +32,21 @@ resolve ()
       then
         echo "proceding.."
     else
-      printf "\033[31m[!!]\033[0m invalid option"
+      printf "$red[!!]$return invalid option"
       exit
   fi
 }
-querry ()
+query ()
 {
   case $OPTARG in
     installed)
-    cat ~/.var/neon/pkgdb
+    cat $logdir/pkgdb
     printf " ------\n"
     printf "$(cat ~/.var/neon/pkgdb | wc -l) packages installed\n"
+    exit;;
+    make)
+    . ~/.config/neon/make-conf
+    echo $CFLAGS
     exit;;
     *)
     echo unimplemented;;
@@ -40,59 +54,60 @@ querry ()
 }
 build ()
 {
+  . $configdir/make-conf
   mkdir -p /tmp/neon/pkgbuilds/ &>/dev/null
-  printf "downloading source.."
-  git clone $source /tmp/neon/pkgbuilds/$package &> ~/.var/neon/fetch.log &&  
-  printf "\033[32m[ ok ]\033[0m\n"&&
+  printf "$blue->$return downloading source $blue<-$grey\n"
+  git clone $source /tmp/neon/pkgbuilds/$package > $logdir/fetch.log &&  
+  printf "$green[ ok ]$grey\n"&&
   cd /tmp/neon/pkgbuilds/$package &&
-  echo "building $package"&&
-  pkgbuild && printf "build successful!\n"  
+  printf "$blue->$return building $package $blue<-$grey\n"&&
+  pkgbuild && printf "$blue->$return build successful!$blue <-$grey\n"  
 }
 install_pkg ()
 {
   pkginstall &&
-  printf "recording package in database.." &&
-  echo "$pkgname: $pkgver" >> ~/.var/neon/pkgdb &&
-  printf "\033[32m[ ok ]\033[0m\n"
-  printf "cleaning up..."
+  printf "$blue->$return recording package in database..$grey" &&
+  echo "$pkgname $pkgver" >> $logdir/pkgdb &&
+  printf "$green[ ok ]$blue <-$return\n"
+  printf "$blue->$return cleaning up..."
   rm -rf /tmp/neon/pkgbuilds/$package &&
-  printf "\033[32m[ ok ]\033[0m\n"
+  printf "$green[ ok ]$blue <-$return\n"
 }
 add_pkg ()
 {
   package=$OPTARG
   resolve &&
-  printf "\033[34m-->\033[0m starting build()..\n"&&
+  printf "$blue[$return starting build$blue ]$grey\n"&&
   build &&
-  printf "\033[34m-->\033[0m installing package..\n" &&
+  printf "$blue[$return installing package$blue ]$grey \n" &&
   install_pkg &&
-  printf "$pkgname successfully installed!" 
+  printf "$return$pkgname successfully installed!" 
 }
 rm_pkg ()
 {
   package=$OPTARG
-  [ ! -n "$(cat ~/.var/neon/pkgdb | grep "$package")" ] && { printf "\033[31m[!!]\033[0m no such package installed"; exit; }
+  [ ! -n "$(cat ~/.var/neon/pkgdb | grep "$package")" ] && { printf "$red[!!]$return no such package installed"; exit; }
   . $portdir/$package
   printf "removing: \n $pkgname:$pkgver \n"
   read -p "proceed? [N/y]" confirm
   if [ "$confirm" = "y" ]
     then 
       printf "removing package.."
-      pkgremove && printf "\033[32m[ ok ]\033[0m\n"
+      pkgremove && printf "$green[ ok ]$return\n"
       printf "removing package from package database.."
-      sed -i "/$package/d" ~/.var/neon/pkgdb && printf "\033[32m[ ok ]\033[0m\n"
+      sed -i "/$package/d" $logdir/pkgdb && printf "$green[ ok ]$return\n"
     else
       printf "aborting.."
       exit
   fi
 }
-while getopts "hva:s:q:" flag
+while getopts ":hvi:r:q:G" flag
   do
   case $flag in
-     a)
+     i)
      add_pkg
      exit;;
-     s)
+     r)
      rm_pkg
      exit;;
      h)
@@ -102,9 +117,24 @@ while getopts "hva:s:q:" flag
      version
      exit;;
      q)
-     querry
+     query
+     exit;;
+     G)
+     if [ ! "$(whoami)" = "root" ]
+       then
+         printf "$red[!!]$return must be root"
+         exit
+      else
+         installdir="/"
+         configdir="/etc/neon"
+         logdir="/var/neon"
+         portdir="/var/neon/ports"
+     fi;;
+     \?)
+     printf "\033[31m[!!]\033[0m unrecognized option\n"
      exit;;
   esac
 done
+# printf "\033[31m[!!]\033[0m please give an option\n"
 # echo $package
 

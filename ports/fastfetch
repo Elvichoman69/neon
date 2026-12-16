@@ -17,9 +17,9 @@ pkgbuild ()
 
 pkginstall ()
 {
-  cp fastfetch $installdir
+  cp fastfetch $installdir/bin
 }
 pkgremove ()
 {
-  rm $installdir/fastfetch
+  rm $installdir/bin/fastfetch
 }

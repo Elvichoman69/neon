@@ -12,12 +12,12 @@ pkgbuild ()
 
 pkginstall ()
 {
-  cp fetcsh $installdir
-  mkdir -p $installdir/.fetcsh/
-  cp -r fetcsh_data/* $installdir/.fetcsh/
+  cp fetcsh $installdir/bin
+  mkdir -p /home/*/.fetcsh/
+  cp -r fetcsh_data/* /home/*/.fetcsh/
 }
 pkgremove ()
 {
-  rm $installdir/fetcsh
-  rm -r $installdir/.fetcsh
+  rm $installdir/bin/fetcsh
+  rm -r /home/*/.fetcsh
 }

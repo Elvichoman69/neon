@@ -1,0 +1,18 @@
+#!/bin/sh
+
+pkgver=2.3
+mantainer="Elvichoman69"
+pkgname="fetch"
+desc="An animated 3D fetch tool for your terminal."
+source="https://github.com/areofyl/fetch.git"
+
+pkgbuild ()
+{
+  make
+  PREFIX=/tmp/neon/pkgout/fetch
+  make install
+}
+
+pkginstall ()
+{
+}

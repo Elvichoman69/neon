@@ -1,9 +1,10 @@
 # neon
 ### A source-based package manager written in the shell
-_very_ in developement.
+_very_ in development.
 
 > poor man's aur
 
-Neon is a source based package manager inspired from portage and the aur.
+Neon is a source-based package manager based on very simple build scripts heavily inspired from the AUR, including a way to set the users compile flags inspired from gentoo's make.conf.
 
-for now, it only installs to .local and not completely. A full system-wide implementation should be delivered in Au linux
+
+for now, it only installs to .neon. A full system-wide implementation should be delivered in Au linux

@@ -1,7 +1,7 @@
 #!/bin/sh
 # The neon package manager
 # poor man's aur
-installdir=~/.local
+installdir=~/.neon/
 portdir=~/.var/neon/ports
 downloadir=/tmp/neon/pkgbuilds
 configdir=~/.config/neon
@@ -12,27 +12,92 @@ blue="\033[34m"
 green="\033[32m"
 grey="\033[90m"
 return="\033[0m"
+white="\033[97m"
   # echo $package
   # printf "$portpath\n"
+update_ports ()
+{
+  echo $OPTARG
+  # update from a file
+  if [ -n "$OPTARG" ]
+    then
+      if [ -e "./$OPTARG" ]
+        then
+         rm -r $portdir/*
+         cp -r $OPTARG/* $portdir/
+        else
+          printf "$red[!!]$return no such file\n"
+          exit
+      fi
+    else
+      echo type
+      git clone https://github.com/Elvichoman69/neon/ports /tmp/neon/ports &&
+      cp -r /tmp/neon/ports/* $portdir/
+   fi   
+}
+port_crawl ()
+{
+cd $portdir
+folder=( $(ls ./) )
+for file in ${folder[@]}
+do
+	if [ ! -f $file ]
+		then
+			cd $file
+			files_in_dir+=( $(ls) )
+				for port in ${files_in_dir[@]}
+					do
+						# append directory before port name
+						file_list+=( "$file/$port" )
+					done
+				# reset list of files, to analize the rest of directories
+			files_in_dir=( )
+			# ls
+			cd ~/neon/ports
+		fi 
+	done
+}
+generate_prtindex ()
+{
+  printf "generating port index..."
+  rm $logdir/prtindex
+  port_crawl
+  for port in ${file_list[@]}
+    do
+      echo $port >> $logdir/prtindex
+    done
+  printf "$green[ ok ]$return\n"
+}
 
-resolve ()
+find_pkg ()
 {
   [ ! -n $package ] && { echo "[!!] please speciify a package"; exit; } 
-  [ ! -f "$portdir/$package" ] && { echo "[!!] package not found"; exit; }
-  portpath="$portdir/$package"
-  . $portpath
-  printf "installing:\n"
-  printf "$pkgname: $pkgver\n"
-  read -p "build these packages? [n/y]" confirm
-  if [ "$confirm" = "n" ]
+  match=$(grep  $package $logdir/prtindex)
+  echo $match
+  if [ -n "$match" ]
     then
-      echo "aborting.."
-      exit
-    elif [ "$confirm" = "y" ]
-      then
-        echo "proceding.."
+      if [ "$(echo "$match" | wc -w )" -gt 1 ]
+        then
+          printf "$red[!!]$return ambigous name\n matches: $match \n"
+          exit
+        else
+          port="$portdir/"$match""
+          . $port/manifest
+          printf "installing:\n"
+          printf "$pkgname: $pkgver\n"
+          read -p "proceed? [N/y]" confirm
+          case $confirm in
+            y)
+              printf "proceeding..\n";;
+            n)
+              printf "aborting..\n"
+              exit;;
+            *)
+              exit;;
+          esac
+      fi
     else
-      printf "$red[!!]$return invalid option"
+      printf "$red[!!]$return package not found \n"
       exit
   fi
 }
@@ -44,9 +109,12 @@ query ()
     printf " ------\n"
     printf "$(cat ~/.var/neon/pkgdb | wc -l) packages installed\n"
     exit;;
-    make)
+    makeflags)
     . ~/.config/neon/make-conf
     echo $CFLAGS
+    exit;;
+    ports)
+    cat $logdir/prtindex
     exit;;
     *)
     echo unimplemented;;
@@ -54,29 +122,30 @@ query ()
 }
 build ()
 {
+  . $port/build
   . $configdir/make-conf
   mkdir -p /tmp/neon/pkgbuilds/ &>/dev/null
-  printf "$blue->$return downloading source $blue<-$grey\n"
+  printf "$blue->$white downloading source $blue<-$return\n"
   git clone $source /tmp/neon/pkgbuilds/$package > $logdir/fetch.log &&  
-  printf "$green[ ok ]$grey\n"&&
+  printf "$green[ ok ]$return\n"&&
   cd /tmp/neon/pkgbuilds/$package &&
-  printf "$blue->$return building $package $blue<-$grey\n"&&
-  pkgbuild && printf "$blue->$return build successful!$blue <-$grey\n"  
+  printf "$blue->$white building $package $blue<-$return\n"&&
+  pkgbuild && printf "$blue->$white build successful!$blue <-$return\n"  
 }
 install_pkg ()
 {
   pkginstall &&
-  printf "$blue->$return recording package in database..$grey" &&
+  printf "$blue->$white recording package in database..$return" &&
   echo "$pkgname $pkgver" >> $logdir/pkgdb &&
   printf "$green[ ok ]$blue <-$return\n"
-  printf "$blue->$return cleaning up..."
+  printf "$blue->$white cleaning up..."
   rm -rf /tmp/neon/pkgbuilds/$package &&
   printf "$green[ ok ]$blue <-$return\n"
 }
 add_pkg ()
 {
   package=$OPTARG
-  resolve &&
+  find_pkg &&
   printf "$blue[$return starting build$blue ]$grey\n"&&
   build &&
   printf "$blue[$return installing package$blue ]$grey \n" &&
@@ -87,21 +156,23 @@ rm_pkg ()
 {
   package=$OPTARG
   [ ! -n "$(cat ~/.var/neon/pkgdb | grep "$package")" ] && { printf "$red[!!]$return no such package installed"; exit; }
-  . $portdir/$package
+  match=$(grep  $package $logdir/prtindex)
+  . $portdir/"$match"/manifest
   printf "removing: \n $pkgname:$pkgver \n"
   read -p "proceed? [N/y]" confirm
   if [ "$confirm" = "y" ]
-    then 
-      printf "removing package.."
+    then
+      . $portdir/"$match"/build
+      printf "$blue->$white removing package..$return\n"
       pkgremove && printf "$green[ ok ]$return\n"
-      printf "removing package from package database.."
+      printf "$blue->$white removing package from package database.."
       sed -i "/$package/d" $logdir/pkgdb && printf "$green[ ok ]$return\n"
     else
       printf "aborting.."
       exit
   fi
 }
-while getopts ":hvi:r:q:G" flag
+while getopts ":hvi:r:q:GRU:" flag
   do
   case $flag in
      i)
@@ -109,6 +180,9 @@ while getopts ":hvi:r:q:G" flag
      exit;;
      r)
      rm_pkg
+     exit;;
+     R)
+     generate_prtindex
      exit;;
      h)
      help
@@ -130,11 +204,13 @@ while getopts ":hvi:r:q:G" flag
          logdir="/var/neon"
          portdir="/var/neon/ports"
      fi;;
+     U)
+     update_ports;;
      \?)
      printf "\033[31m[!!]\033[0m unrecognized option\n"
      exit;;
   esac
 done
-# printf "\033[31m[!!]\033[0m please give an option\n"
+[ ! -n $1 ] && printf "\033[31m[!!]\033[0m please give an option\n"
 # echo $package
 

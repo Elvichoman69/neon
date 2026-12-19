@@ -1,0 +1,8 @@
+
+pkgver=2.72.0
+mantainer="ELvichoman69"
+pkgname="fastfetch"
+desc="A simply useless fetch script"
+source="https://github.com/fastfetch-cli/fastfetch"
+
+files="/bin/fastfetch"

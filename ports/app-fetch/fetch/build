@@ -1,0 +1,15 @@
+#!/bin/sh
+
+pkgbuild ()
+{
+  make  
+}
+
+pkginstall ()
+{
+  cp fetch $installdir/bin
+}
+pkgremove ()
+{
+  rm $installdir/bin/fetch
+}

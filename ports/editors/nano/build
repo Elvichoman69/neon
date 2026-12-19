@@ -1,0 +1,29 @@
+#!/bin/bash
+
+pkgbuild ()
+{
+  . ~/.config/neon/make-conf
+  ./autogen.sh
+  ./configure --prefix=/tmp/neon/pkgout/nano
+  make
+  make install
+}
+
+pkginstall ()
+{
+  cd /tmp/neon/pkgout/nano
+  cp -r ./* $installdir
+}
+pkgremove ()
+{
+  if [ -n $file ]
+  then
+     for file in ${files[@]}
+       do
+         printf "removing $file..\n"
+           rm -r $installdir/$file
+        done
+  else
+    exit
+  fi  
+}

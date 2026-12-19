@@ -1,0 +1,7 @@
+pkgver=0.3.2
+mantainer="Elvichoman69"
+pkgname="fetcsh"
+desc="A simply useless fetch script"
+source="https://github.com/Elvichoman69/fetcsh"
+
+files="/bin/fetcsh"

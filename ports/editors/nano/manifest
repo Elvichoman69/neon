@@ -1,0 +1,8 @@
+
+pkgver=9.3
+mantainer="Elvichoman69"
+pkgname="nano"
+desc="gnu nano text editor"
+source="https://https.git.savannah.gnu.org/git/nano.git"
+
+files=( /bin/nano /bin/rnano /share/doc/nano /share/locale/*/LC_MESSAGES/nano.mo /share/man/man1/nano.1 /share/man/man1/rnano.1 /share/man/man5/nanorc.5 /share/nano )

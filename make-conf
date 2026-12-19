@@ -1,4 +1,4 @@
 #!/bin/sh
 # poor mam's make.conf (can you tell I like gentoo)
 export CFLAGS="-O2 -pipe -march=native"
-export CXXFlAGS="$(echo $CFLAGS)"
+export CXXFlAGS="-O2 -pipe -march=native"
